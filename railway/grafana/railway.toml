@@ -2,8 +2,8 @@
 #
 # Root Directory (Railway service setting): railway/grafana
 #
-# Networking: generate a PUBLIC domain; target port 3000 (the entrypoint binds
-# Grafana to Railway's $PORT automatically).
+# Networking: generate a PUBLIC domain; set the target port to 3000. Grafana
+# listens on a fixed 3000 (do NOT rely on Railway's injected $PORT here).
 #
 # Required service variables (Railway dashboard):
 #   GF_SECURITY_ADMIN_PASSWORD   Strong admin password (login: admin)
