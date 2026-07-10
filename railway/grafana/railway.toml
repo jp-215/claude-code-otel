@@ -6,6 +6,11 @@
 # listens on a fixed 3000 (do NOT rely on Railway's injected $PORT here).
 #
 # Required service variables (Railway dashboard):
+#   PORT                         3000  ← REQUIRED. Railway runs its health check
+#                                against $PORT, not the domain target port. If
+#                                unset, Railway probes a random injected port,
+#                                the /api/health check fails, and the service
+#                                crash-loops even though Grafana is healthy.
 #   GF_SECURITY_ADMIN_PASSWORD   Strong admin password (login: admin)
 #   GF_SERVER_ROOT_URL           https://<your-grafana-domain>.up.railway.app
 # Optional:

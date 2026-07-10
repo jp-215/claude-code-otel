@@ -54,10 +54,23 @@ OTEL_INGEST_TOKEN = <the token from step 2>
 
 **grafana**
 ```
+PORT                       = 3000
 GF_SECURITY_ADMIN_PASSWORD = <a strong password>
 GF_SERVER_ROOT_URL         = https://<grafana-domain>.up.railway.app
 ```
 (You'll get the domain in the next step — set the variable, then redeploy.)
+
+> **Why `PORT=3000` matters:** Railway's health check probes `$PORT`, not the
+> public domain's target port. Grafana listens on a fixed 3000, so without
+> `PORT=3000` Railway probes a random injected port, `/api/health` never
+> answers, and the deploy crash-loops despite Grafana being healthy.
+
+**otel-collector** (in addition to the token)
+```
+PORT = 4318
+```
+(No health check configured, but this keeps Railway's proxy/domain defaults
+pointed at the OTLP HTTP port.)
 
 prometheus and loki need **no** variables.
 
