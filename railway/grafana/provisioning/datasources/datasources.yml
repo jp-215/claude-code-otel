@@ -1,0 +1,18 @@
+apiVersion: 1
+
+# UIDs are pinned to "prometheus" and "loki" because the Claude Code dashboard
+# JSON references datasources by those exact UIDs. Do not change them.
+datasources:
+  - name: prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: ${PROMETHEUS_INTERNAL_URL}
+    isDefault: true
+
+  - name: loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: ${LOKI_INTERNAL_URL}
+    isDefault: false

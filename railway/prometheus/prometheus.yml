@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'otel-collector'
+    static_configs:
+      # Railway private DNS. Rename here if the collector service is not
+      # named "otel-collector".
+      - targets: ['otel-collector.railway.internal:8889']

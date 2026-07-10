@@ -1,0 +1,57 @@
+# OpenTelemetry Collector config for Railway.
+#
+# Public ingress: the OTLP HTTP receiver (:4318) is exposed on Railway's public
+# domain and protected with a bearer token. Claude Code must send:
+#   OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer <OTEL_INGEST_TOKEN>
+#
+# Internal egress: Prometheus (same Railway project) scrapes :8889 over the
+# private railway.internal network; logs are pushed to Loki over the same net.
+
+extensions:
+  # Validates the Authorization: Bearer <token> header on incoming OTLP requests.
+  bearertokenauth:
+    scheme: "Bearer"
+    token: "${env:OTEL_INGEST_TOKEN}"
+
+receivers:
+  otlp:
+    protocols:
+      # gRPC stays internal-only (Railway's public proxy fronts HTTP/4318).
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+        auth:
+          authenticator: bearertokenauth
+
+processors:
+  resource:
+    attributes:
+      - key: environment
+        value: "production"
+        action: upsert
+  batch: {}
+
+exporters:
+  prometheus:
+    endpoint: "0.0.0.0:8889"
+
+  debug:
+    verbosity: normal
+
+  # Loki OTLP endpoint over Railway private networking.
+  otlphttp:
+    endpoint: "${env:LOKI_INTERNAL_URL}/otlp"
+
+service:
+  extensions: [bearertokenauth]
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [resource, batch]
+      exporters: [prometheus, debug]
+
+    logs:
+      receivers: [otlp]
+      processors: [resource, batch]
+      exporters: [otlphttp, debug]

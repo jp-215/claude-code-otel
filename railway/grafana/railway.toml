@@ -1,0 +1,22 @@
+# Railway config for Grafana (the public dashboard).
+#
+# Root Directory (Railway service setting): railway/grafana
+#
+# Networking: generate a PUBLIC domain; target port 3000 (the entrypoint binds
+# Grafana to Railway's $PORT automatically).
+#
+# Required service variables (Railway dashboard):
+#   GF_SECURITY_ADMIN_PASSWORD   Strong admin password (login: admin)
+#   GF_SERVER_ROOT_URL           https://<your-grafana-domain>.up.railway.app
+# Optional:
+#   PROMETHEUS_INTERNAL_URL      Default http://prometheus.railway.internal:9090
+#   LOKI_INTERNAL_URL            Default http://loki.railway.internal:3100
+
+[build]
+builder = "dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

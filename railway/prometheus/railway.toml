@@ -1,0 +1,16 @@
+# Railway config for Prometheus (metrics store).
+#
+# Root Directory (Railway service setting): railway/prometheus
+#
+# Networking: INTERNAL ONLY — do not generate a public domain. Grafana queries
+# it at http://prometheus.railway.internal:9090.
+#
+# Storage: attach a Railway Volume mounted at /prometheus so metrics survive
+# redeploys (otherwise the TSDB is wiped on every deploy).
+
+[build]
+builder = "dockerfile"
+
+[deploy]
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
