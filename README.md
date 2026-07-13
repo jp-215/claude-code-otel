@@ -113,6 +113,15 @@ claude
 
 The Railway deployment uses `http/protobuf` with a bearer token instead — see [railway/README.md](railway/README.md#point-claude-code-at-the-stack).
 
+## Data Retention
+
+Both deployments persist telemetry across restarts/redeploys and keep **1 year** of history:
+
+- **Prometheus**: `--storage.tsdb.retention.time=1y`, size-capped at 4GB. Railway: volume at `/prometheus`; local: named Docker volume.
+- **Loki**: `retention_period: 8760h`, enforced by the compactor. Railway: volume at `/loki`; local: named Docker volume.
+
+No long-term-storage service (Mimir/Thanos/Cortex) is needed: Claude Code telemetry is low-cardinality, and a single volume-backed Prometheus handles years of it — even as a centralized dashboard for many apps. Revisit only if you reach millions of active series or need multi-replica HA.
+
 ## Security & Privacy
 
 - **User privacy**: prompt content logging is disabled by default (`OTEL_LOG_USER_PROMPTS`).

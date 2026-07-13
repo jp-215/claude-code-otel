@@ -79,9 +79,24 @@ prometheus and loki need **no** variables.
 - **otel-collector** → Settings → Networking → **Generate Domain**, target port `4318`.
 - **prometheus** and **loki** → leave private (no domain).
 
-### 5. Volumes (so data survives redeploys)
+### 5. Volumes (REQUIRED — without them all data is wiped on every deploy)
 - **prometheus** → add a Volume mounted at `/prometheus`.
 - **loki** → add a Volume mounted at `/loki`.
+
+Via the Railway CLI (service flag takes the service **ID** from `railway status --json`):
+```sh
+railway volume -s <prometheus-service-id> add -m /prometheus
+railway volume -s <loki-service-id> add -m /loki
+railway volume list   # verify both mounts
+```
+
+Retention once volumes are attached: Prometheus keeps **1 year** of metrics,
+size-capped at 4GB so it never outgrows the default 5GB volume (see
+`prometheus/Dockerfile`); Loki keeps **1 year** of logs (`loki-config.yaml`,
+`retention_period`). Do **not** add a volume to grafana — its dashboards are
+baked into the image at `/var/lib/grafana/dashboards`, and a volume mounted
+there would shadow them. Grafana stays stateless; dashboard edits belong in
+the repo.
 
 ### 6. Deploy
 Deploy prometheus + loki first, then otel-collector, then grafana (order isn't

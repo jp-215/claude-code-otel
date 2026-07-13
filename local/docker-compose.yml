@@ -2,6 +2,12 @@ networks:
   otel-network:
     driver: bridge
 
+# Named volumes so metrics/logs survive container recreation.
+# `make clean` (docker compose down -v) still removes them intentionally.
+volumes:
+  prometheus_data:
+  loki_data:
+
 services:
   otel-collector:
     image: otel/opentelemetry-collector-contrib:latest   # ≈ 50 MB
@@ -22,6 +28,7 @@ services:
     container_name: prometheus
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
     ports:
       - "9090:9090"
     restart: unless-stopped
@@ -32,6 +39,8 @@ services:
   loki:
     image: grafana/loki:latest
     container_name: loki
+    volumes:
+      - loki_data:/loki
     ports:
       - "3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
