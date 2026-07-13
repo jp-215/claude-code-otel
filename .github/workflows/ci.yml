@@ -11,7 +11,7 @@ jobs:
     name: Lint Dockerfiles (hadolint)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # Ignored rules are deliberate choices, not oversights:
       #   DL3002 — services run as root so Railway volumes are writable
       #   DL3006/DL3007 — bases use ARG VERSION=latest to track upstream images
@@ -29,7 +29,7 @@ jobs:
     name: Lint YAML (yamllint)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install yamllint
         run: pip install yamllint
       - name: Run yamllint on tracked YAML files
@@ -41,7 +41,7 @@ jobs:
     name: Validate Grafana dashboards
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Dashboards are valid JSON, copies in sync, no hardcoded time windows
         run: |
           python3 - <<'EOF'
@@ -77,7 +77,7 @@ jobs:
     name: Validate local compose stack
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: docker compose config
         run: docker compose -f local/docker-compose.yml config --quiet
       - name: Validate local collector config
@@ -109,7 +109,7 @@ jobs:
               docker run --rm --entrypoint /bin/promtool ci/prometheus
               check config /etc/prometheus/prometheus.yml
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build railway/${{ matrix.service }}
         run: docker build -t ci/${{ matrix.service }} railway/${{ matrix.service }}
       - name: Validate baked-in config
