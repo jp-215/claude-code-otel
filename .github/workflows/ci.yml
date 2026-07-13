@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint-dockerfiles:
+    name: Lint Dockerfiles (hadolint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Ignored rules are deliberate choices, not oversights:
+      #   DL3002 — services run as root so Railway volumes are writable
+      #   DL3006/DL3007 — bases use ARG VERSION=latest to track upstream images
+      - name: Run hadolint on every Dockerfile
+        run: |
+          set -euo pipefail
+          for f in $(git ls-files '*Dockerfile'); do
+            echo "::group::${f}"
+            docker run --rm -i hadolint/hadolint hadolint \
+              --ignore DL3002 --ignore DL3006 --ignore DL3007 - < "${f}"
+            echo "::endgroup::"
+          done
+
+  lint-yaml:
+    name: Lint YAML (yamllint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install yamllint
+        run: pip install yamllint
+      - name: Run yamllint on tracked YAML files
+        run: |
+          git ls-files '*.yml' '*.yaml' | xargs yamllint \
+            -d "{extends: relaxed, rules: {line-length: disable}}"
+
+  validate-dashboards:
+    name: Validate Grafana dashboards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Dashboards are valid JSON, copies in sync, no hardcoded time windows
+        run: |
+          python3 - <<'EOF'
+          import json, re, sys, glob
+
+          failed = False
+          for path in sorted(glob.glob('*/grafana/dashboards/*.json')):
+              with open(path) as f:
+                  dash = json.load(f)
+              # Panel queries must use $__range/$__rate_interval/$__interval/$__auto,
+              # never fixed lookbacks like [1h] — those ignore the time picker.
+              for panel in dash.get('panels', []):
+                  for target in panel.get('targets', []):
+                      expr = target.get('expr', '') if isinstance(target, dict) else ''
+                      if re.search(r'\[\d+[smhdw]\]', expr):
+                          print(f"{path}: panel {panel.get('title')!r} hardcodes a time window: {expr}")
+                          failed = True
+              print(f"OK: {path}")
+
+          # local/ and railway/ ship the same main dashboard — they must not drift.
+          with open('local/grafana/dashboards/claude-code-dashboard.json') as f:
+              local_dash = f.read()
+          with open('railway/grafana/dashboards/claude-code-dashboard.json') as f:
+              railway_dash = f.read()
+          if local_dash != railway_dash:
+              print('local/ and railway/ copies of claude-code-dashboard.json have drifted')
+              failed = True
+
+          sys.exit(1 if failed else 0)
+          EOF
+
+  validate-compose:
+    name: Validate local compose stack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: docker compose config
+        run: docker compose -f local/docker-compose.yml config --quiet
+      - name: Validate local collector config
+        run: |
+          docker run --rm \
+            -v "$PWD/local/collector-config.yaml:/tmp/collector-config.yaml:ro" \
+            otel/opentelemetry-collector-contrib:latest \
+            validate --config=/tmp/collector-config.yaml
+
+  build-images:
+    name: Build ${{ matrix.service }} image
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: grafana
+            validate: ""
+          - service: loki
+            validate: >-
+              docker run --rm ci/loki
+              -config.file=/etc/loki/loki-config.yaml -verify-config
+          - service: otel-collector
+            validate: >-
+              docker run --rm -e OTEL_INGEST_TOKEN=ci-dummy ci/otel-collector
+              validate --config=/etc/otel/collector-config.yaml
+          - service: prometheus
+            validate: >-
+              docker run --rm --entrypoint /bin/promtool ci/prometheus
+              check config /etc/prometheus/prometheus.yml
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build railway/${{ matrix.service }}
+        run: docker build -t ci/${{ matrix.service }} railway/${{ matrix.service }}
+      - name: Validate baked-in config
+        if: matrix.validate != ''
+        run: ${{ matrix.validate }}

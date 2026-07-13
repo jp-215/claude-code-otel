@@ -13,7 +13,7 @@ Thank you for your interest in contributing to the Claude Code Observability Sta
 1. Fork the repository
 2. Clone your fork: `git clone https://github.com/your-username/claude-code-otel.git`
    - Original repository: `git clone https://github.com/ColeMurray/claude-code-otel.git`
-3. Start the development stack: `make up`
+3. Start the development stack: `cd local && make up`
 4. Access Grafana at http://localhost:3000 (admin/admin)
 
 ## 📊 How to Contribute
@@ -38,14 +38,22 @@ Thank you for your interest in contributing to the Claude Code Observability Sta
 ## 🔍 Project Structure
 
 ```
-├── claude-code-dashboard.json    # Main Grafana dashboard
-├── collector-config.yaml         # OpenTelemetry collector config
-├── docker-compose.yml           # Main stack configuration
-├── prometheus.yml               # Prometheus configuration
-├── grafana-*.yml               # Grafana configuration files
-├── Makefile                    # Management commands
-└── README.md                   # Project documentation
+├── local/                       # Local docker-compose deployment
+│   ├── docker-compose.yml       #   Main stack configuration
+│   ├── Makefile                 #   Management commands
+│   ├── collector-config.yaml    #   OpenTelemetry collector config
+│   ├── prometheus.yml           #   Prometheus configuration
+│   └── grafana/                 #   Datasource/dashboard provisioning + dashboards
+├── railway/                     # Railway cloud deployment (one dir per service)
+├── docs/
+│   ├── CLAUDE_OBSERVABILITY.md  # Claude Code telemetry reference
+│   └── images/                  # Dashboard screenshots
+└── README.md                    # Project overview
 ```
+
+> **Note:** the `railway/` directory backs live CI/CD deployments — changes there
+> ship to production on merge. Dashboard changes should be applied to both the
+> `local/grafana/` and `railway/grafana/` copies to keep the deployments in sync.
 
 ## 📋 Contribution Guidelines
 
@@ -71,7 +79,7 @@ Use clear, descriptive commit messages:
 ## 🧪 Testing Your Changes
 
 ### Before Submitting a PR
-1. **Start the Stack**: `make up`
+1. **Start the Stack**: `cd local && make up`
 2. **Generate Test Data**: Use Claude Code with telemetry enabled
 3. **Verify Dashboards**: Check that all panels display data correctly
 4. **Test Configuration**: Ensure `make validate-config` passes
@@ -79,10 +87,10 @@ Use clear, descriptive commit messages:
 
 ### Configuration Validation
 ```bash
-# Validate all configurations
+# Validate all configurations (from local/)
 make validate-config
 
-# Test individual components
+# Test individual components (from local/)
 docker compose config  # Validate docker-compose.yml
 curl -f http://localhost:9090/-/healthy  # Test Prometheus
 curl -f http://localhost:3000/api/health  # Test Grafana
@@ -118,7 +126,7 @@ When reporting issues, please include:
 
 ## 📚 Resources
 
-- [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md)
+- [Claude Code Observability Documentation](docs/CLAUDE_OBSERVABILITY.md)
 - [OpenTelemetry Documentation](https://opentelemetry.io/docs/)
 - [Prometheus Query Language](https://prometheus.io/docs/prometheus/latest/querying/)
 - [Grafana Dashboard Best Practices](https://grafana.com/docs/grafana/latest/best-practices/)
@@ -128,7 +136,7 @@ When reporting issues, please include:
 
 - **Issues**: Open a GitHub issue for bugs or feature requests
 - **Discussions**: Use GitHub Discussions for questions and ideas
-- **Documentation**: Check the README and CLAUDE_OBSERVABILITY.md first
+- **Documentation**: Check the README and [docs/CLAUDE_OBSERVABILITY.md](docs/CLAUDE_OBSERVABILITY.md) first
 
 ## 📋 Pull Request Process
 

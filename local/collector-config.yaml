@@ -26,12 +26,12 @@ exporters:
 
 service:
   pipelines:
-    metrics: 
+    metrics:
       receivers: [otlp]
       processors: [resource]
       exporters: [prometheus, debug]
-    
-    logs:    
+
+    logs:
       receivers: [otlp]
       processors: [resource]
-      exporters: [debug, otlphttp] 
+      exporters: [debug, otlphttp]

@@ -1,50 +1,14 @@
 # Claude Code Observability Stack
 
-[![GitHub](https://img.shields.io/badge/GitHub-ColeMurray%2Fclaude--code--otel-blue?logo=github)](https://github.com/ColeMurray/claude-code-otel)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker)](docker-compose.yml)
+[![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker)](local/docker-compose.yml)
+[![Railway](https://img.shields.io/badge/Railway-Deployable-purple?logo=railway)](railway/README.md)
 
-A comprehensive observability solution for monitoring Claude Code usage, performance, and costs. This setup implements the recommendations from the [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md) to provide deep insights into AI-assisted development workflows.
+A complete observability solution for monitoring **Claude Code** usage, performance, and costs. Claude Code emits OpenTelemetry metrics and events; this stack collects them and turns them into Grafana dashboards covering cost analysis, token usage, tool performance, session activity, and error tracking.
 
-## 📸 Dashboard Screenshots
+Forked from [ColeMurray/claude-code-otel](https://github.com/ColeMurray/claude-code-otel), which provides the original local docker-compose stack. This fork adds a production deployment of the same stack on [Railway](https://railway.app).
 
-### 💰 Cost & Usage Analysis
-Track spending across different Claude models with detailed breakdowns of costs, API requests, and token usage patterns.
-
-<img src="docs/images/cost-usage-analytics.png" alt="Cost & Usage Analysis Dashboard" width="800">
-
-*Features: Model cost comparison, API request tracking, token usage breakdown by type*
-
-### 📊 User Activity & Productivity 
-Monitor development productivity with comprehensive session analytics, tool usage patterns, and code change metrics.
-
-<img src="docs/images/user-activity.png" alt="User Activity & Productivity Dashboard" width="800">
-
-*Features: Session tracking, tool performance metrics, code productivity insights*
-
-## 🎯 Features
-
-### 📊 **Comprehensive Monitoring**
-- **Cost Analysis**: Track usage costs by model, user, and time periods
-- **User Analytics**: Daily/Weekly/Monthly Active Users (DAU/WAU/MAU)
-- **Tool Usage**: Monitor which Claude Code tools are used most frequently
-- **Performance Metrics**: API latency, success rates, and bottleneck identification
-- **Productivity Insights**: Lines of code changes, commits, and pull requests
-
-### 📊 **Enhanced Analytics**
-- **API Request Tracking**: Monitor actual request counts by model version
-- **Token Efficiency**: Track cost-per-token across different models
-- **Session Analytics**: Comprehensive session and productivity tracking
-- **Real-time Monitoring**: Live dashboards with 30-second refresh rates
-
-### 📈 **Rich Dashboards**
-- **Executive Overview**: High-level KPIs and trends
-- **Cost Management**: Detailed cost breakdowns and projections
-- **Tool Performance**: Success rates and execution times
-- **User Activity**: Productivity and engagement metrics
-- **Error Analysis**: Comprehensive error tracking and investigation
-
-## 🏗️ Architecture
+## How It Works
 
 ```
 Claude Code → OpenTelemetry Collector → Prometheus (metrics) + Loki (events/logs)
@@ -52,255 +16,127 @@ Claude Code → OpenTelemetry Collector → Prometheus (metrics) + Loki (events/
                               Grafana (visualization & analysis)
 ```
 
-### Components
+Claude Code is configured (via `OTEL_*` environment variables) to export telemetry to the OpenTelemetry Collector. The collector fans metrics out to Prometheus and events/logs out to Loki. Grafana is pre-provisioned with both datasources and ready-made dashboards.
 
-| Service | Purpose | Port | UI |
-|---------|---------|------|----| 
-| **OpenTelemetry Collector** | Metrics/logs ingestion | 4317 (gRPC), 4318 (HTTP) | - |
-| **Prometheus** | Metrics storage & querying | 9090 | http://localhost:9090 |
-| **Loki** | Log aggregation & storage | 3100 | - |
-| **Grafana** | Dashboards & visualization | 3000 | http://localhost:3000 |
+See [docs/CLAUDE_OBSERVABILITY.md](docs/CLAUDE_OBSERVABILITY.md) for the full reference on Claude Code's telemetry: every metric, event, and configuration variable.
 
-## 🚀 Quick Start
+## Choose a Deployment
 
-### 1. Start the Stack
-```bash
-# Start all services
-make up
+| | [`local/`](local/) | [`railway/`](railway/) |
+|---|---|---|
+| **What** | Docker Compose stack on your machine | Four Railway services in one project |
+| **Best for** | Trying it out, personal use, development | Always-on, team-accessible dashboards |
+| **Ingest security** | localhost only | Public OTLP endpoint guarded by a bearer token |
+| **Get started** | [local/README.md](local/README.md) | [railway/README.md](railway/README.md) |
 
-# Check status
-make status
+Both deployments run the same four components:
+
+| Service | Purpose |
+|---------|---------|
+| **OpenTelemetry Collector** | Receives OTLP metrics/logs from Claude Code |
+| **Prometheus** | Metrics storage & querying |
+| **Loki** | Event/log aggregation & storage |
+| **Grafana** | Dashboards & visualization |
+
+## Repository Layout
+
+```
+├── local/                  # Local docker-compose deployment
+│   ├── docker-compose.yml  #   The four-service stack
+│   ├── Makefile            #   make up / down / logs / status ...
+│   ├── collector-config.yaml
+│   ├── prometheus.yml
+│   └── grafana/            #   Provisioning (datasources, dashboard provider) + dashboards
+├── railway/                # Railway cloud deployment (one directory per service)
+│   ├── otel-collector/     #   Public OTLP ingest, bearer-token auth
+│   ├── prometheus/
+│   ├── loki/
+│   └── grafana/            #   Provisioning + dashboards baked into the image
+├── docs/
+│   ├── CLAUDE_OBSERVABILITY.md  # Full Claude Code telemetry reference
+│   └── images/             #   Dashboard screenshots
+├── CONTRIBUTING.md
+└── LICENSE
 ```
 
-### 2. Configure Claude Code
-```bash
-# Enable telemetry
-export CLAUDE_CODE_ENABLE_TELEMETRY=1
+> **Note:** `local/` and `railway/` are intentionally self-contained and do not share files. Railway can't mount host files the way compose does, so each Railway service bakes its config into its own Docker image. Dashboard changes must be applied to both copies to stay in sync.
 
-# Configure exporters
+## Dashboards
+
+Grafana is provisioned with:
+
+- **Claude Code Observability** — the main dashboard: cost by model, API request tracking, token usage breakdown, tool usage & success rates, session activity, lines of code changed, event logs.
+- **Claude Code — Activity & Errors** *(Railway deployment)* — activity and error-focused views.
+
+### Screenshots
+
+**Cost & Usage Analysis** — spending across Claude models, API requests, token usage patterns:
+
+<img src="docs/images/cost-usage-analytics.png" alt="Cost & Usage Analysis Dashboard" width="800">
+
+**User Activity & Productivity** — session analytics, tool usage patterns, code change metrics:
+
+<img src="docs/images/user-activity.png" alt="User Activity & Productivity Dashboard" width="800">
+
+## What Gets Monitored
+
+Metrics (Prometheus):
+
+- `claude_code.session.count` — CLI sessions started
+- `claude_code.cost.usage` — session cost by model
+- `claude_code.token.usage` — tokens by type (input/output/cache read/cache creation)
+- `claude_code.lines_of_code.count` — lines added/removed
+- `claude_code.commit.count` / `claude_code.pull_request.count` — git activity
+- `claude_code.code_edit_tool.decision` — tool permission decisions
+
+Events (Loki):
+
+- `claude_code.user_prompt` — prompt submissions
+- `claude_code.tool_result` — tool execution results and timings
+- `claude_code.api_request` / `claude_code.api_error` — API calls, durations, errors
+
+Full definitions and configuration options: [docs/CLAUDE_OBSERVABILITY.md](docs/CLAUDE_OBSERVABILITY.md).
+
+## Connecting Claude Code
+
+Wherever the stack runs, Claude Code is pointed at the collector with environment variables. Local example:
+
+```bash
+export CLAUDE_CODE_ENABLE_TELEMETRY=1
 export OTEL_METRICS_EXPORTER=otlp
 export OTEL_LOGS_EXPORTER=otlp
 export OTEL_EXPORTER_OTLP_PROTOCOL=grpc
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
 
-# For debugging (faster export intervals)
-export OTEL_METRIC_EXPORT_INTERVAL=10000
-export OTEL_LOGS_EXPORT_INTERVAL=5000
-
-# Run Claude Code
 claude
 ```
 
-### 3. Access Dashboards
-- **Grafana**: http://localhost:3000 (admin/admin)
-- **Prometheus**: http://localhost:9090
+The Railway deployment uses `http/protobuf` with a bearer token instead — see [railway/README.md](railway/README.md#point-claude-code-at-the-stack).
 
-> 🖼️ **Visual Guide**: Check out the [Dashboard Screenshots](#-dashboard-screenshots) to see what your dashboards will look like!
+## Data Retention
 
-## 📊 Available Metrics
+Both deployments persist telemetry across restarts/redeploys and keep **1 year** of history:
 
-Based on the [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md), this stack monitors:
+- **Prometheus**: `--storage.tsdb.retention.time=1y`, size-capped at 4GB. Railway: volume at `/prometheus`; local: named Docker volume.
+- **Loki**: `retention_period: 8760h`, enforced by the compactor. Railway: volume at `/loki`; local: named Docker volume.
 
-### Core Metrics
-- `claude_code.session.count` - CLI sessions started
-- `claude_code.lines_of_code.count` - Lines of code modified (added/removed)
-- `claude_code.pull_request.count` - Pull requests created
-- `claude_code.commit.count` - Git commits created
-- `claude_code.cost.usage` - Cost of sessions by model
-- `claude_code.token.usage` - Token usage (input/output/cache/creation)
-- `claude_code.code_edit_tool.decision` - Tool permission decisions
+No long-term-storage service (Mimir/Thanos/Cortex) is needed: Claude Code telemetry is low-cardinality, and a single volume-backed Prometheus handles years of it — even as a centralized dashboard for many apps. Revisit only if you reach millions of active series or need multi-replica HA.
 
-### Event Data
-- `claude_code.user_prompt` - User prompt submissions
-- `claude_code.tool_result` - Tool execution results and timings
-- `claude_code.api_request` - API requests with duration and tokens
-- `claude_code.api_error` - API errors with status codes
-- `claude_code.tool_decision` - Tool permission decisions
+## Security & Privacy
 
-## 🔍 Usage Analysis
+- **User privacy**: prompt content logging is disabled by default (`OTEL_LOG_USER_PROMPTS`).
+- **Data isolation**: all telemetry stays in infrastructure you control.
+- **Access control**: Grafana sign-up/anonymous access disabled; Railway's public ingest endpoint requires a bearer token.
 
-### Real-time Dashboard Analysis
+## Contributing
 
-Access comprehensive analytics through the Grafana dashboard at http://localhost:3000:
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short: follow the metric naming conventions from the telemetry reference, test dashboard changes against real telemetry data, and keep the `local/` and `railway/` Grafana assets in sync when you change dashboards.
 
-- **Cost Analysis**: Real-time cost tracking with model breakdowns
-- **Request Monitoring**: API request counts and patterns by model
-- **Token Efficiency**: Track token usage and cost-per-token metrics
-- **Tool Performance**: Success rates and execution time analysis
-- **Session Analytics**: User activity and productivity insights
+## License
 
-### Key Metrics Available
-- Total and per-model costs with trending
-- API request counts independent of cost variations
-- Token usage breakdown (input/output/cache/creation)
-- Tool usage patterns and success rates
-- Session activity and code productivity metrics
+MIT — see [LICENSE](LICENSE).
 
-## 📊 Key Dashboard Features
+## Acknowledgments
 
-> 💡 **See [Dashboard Screenshots](#-dashboard-screenshots) above for visual examples**
-
-### 💰 Cost & Usage Analysis
-- **Cost by Model**: Track spending across different Claude models
-- **API Request Tracking**: Monitor actual request counts by model version  
-- **Token Usage Breakdown**: Detailed analysis by token type (input/output/cache)
-
-### 🔧 Tool Performance
-- **Usage Patterns**: Most frequently used Claude Code tools
-- **Success Rates**: Tool execution success percentages
-- **Performance Metrics**: Average execution times and bottleneck identification
-
-### ⚡ Real-time Monitoring
-- **Live Metrics**: 30-second refresh rate for current activity
-- **Session Tracking**: Active sessions and productivity metrics
-- **Error Analysis**: API errors and troubleshooting information
-
-## 📋 Dashboard Sections
-
-The Grafana dashboard is organized into sections reflecting the observability documentation recommendations:
-
-### 📊 Overview
-- Active sessions, cost, token usage, lines of code changed
-
-### 💰 Cost & Usage Analysis  
-- Cost trends by model, token usage breakdown
-- **NEW**: API request count tracking by model version
-- Implements cost monitoring recommendations
-
-### 🔧 Tool Usage & Performance
-- Tool frequency and success rates
-- Performance bottleneck identification
-
-### ⚡ Performance & Errors
-- API latency by model, error rate tracking
-- Performance monitoring as recommended
-
-### 📝 User Activity & Productivity
-- Code changes, commits, pull requests
-- Productivity measurement insights
-
-### 🔍 Event Logs
-- Real-time tool execution events and API errors
-- Structured log analysis for troubleshooting
-
-## 🔧 Advanced Configuration
-
-### Environment Variables
-
-Key configuration options (see [CLAUDE_OBSERVABILITY.md](CLAUDE_OBSERVABILITY.md) for complete reference):
-
-```bash
-# Core telemetry
-CLAUDE_CODE_ENABLE_TELEMETRY=1
-
-# Exporter configuration
-OTEL_METRICS_EXPORTER=otlp,prometheus    # Multiple exporters
-OTEL_LOGS_EXPORTER=otlp
-
-# Protocol and endpoints
-OTEL_EXPORTER_OTLP_PROTOCOL=grpc
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
-OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer token"
-
-# Export intervals
-OTEL_METRIC_EXPORT_INTERVAL=60000        # 1 minute (production)
-OTEL_LOGS_EXPORT_INTERVAL=5000           # 5 seconds
-
-# Privacy controls
-OTEL_LOG_USER_PROMPTS=1                   # Enable prompt content logging
-
-# Cardinality control
-OTEL_METRICS_INCLUDE_SESSION_ID=true
-OTEL_METRICS_INCLUDE_VERSION=false
-OTEL_METRICS_INCLUDE_ACCOUNT_UUID=true
-```
-
-### Collector Configuration
-
-The OpenTelemetry collector is configured with:
-- **Processors**: Resource enrichment and event filtering
-- **Multiple Pipelines**: Separate routing for metrics and different event types
-- **Metric Relabeling**: Cardinality control for better performance
-
-### Backend Considerations
-
-Following the documentation recommendations:
-
-- **Metrics Backend**: Prometheus (time series) + optional columnar stores
-- **Events Backend**: Loki (log aggregation) with JSON parsing
-- **Cardinality Management**: Configurable attribute inclusion
-- **Retention**: Configure based on your analysis needs
-
-## 🛠️ Management Commands
-
-```bash
-# Stack management
-make up                    # Start all services
-make down                  # Stop all services  
-make restart              # Restart services
-make clean                # Clean up containers and volumes
-
-# Monitoring
-make logs                 # View all logs
-make logs-collector       # View collector logs only
-make status              # Show service status
-
-# Validation
-make validate-config     # Validate all configs
-make setup-claude       # Show Claude Code setup instructions
-```
-
-## 🎯 Use Cases
-
-### For Engineering Teams
-- **Cost Management**: Track AI assistance costs by team/project
-- **Productivity Measurement**: Quantify development velocity improvements
-- **Tool Adoption**: Understand which Claude Code features drive value
-- **Performance Optimization**: Identify and resolve usage bottlenecks
-
-### For Platform Teams
-- **Capacity Planning**: Predict infrastructure needs based on usage growth
-- **SLA Monitoring**: Track API performance and availability
-- **Security**: Monitor unusual usage patterns
-- **Resource Optimization**: Optimize token usage and reduce costs
-
-### For Management
-- **ROI Analysis**: Measure productivity gains from AI assistance
-- **Usage Insights**: Understand adoption patterns across teams
-- **Cost Control**: Monitor and optimize AI assistance spending
-- **Strategic Planning**: Data-driven decisions on AI tool investments
-
-## 🔒 Security & Privacy
-
-- **User Privacy**: Prompt content logging is disabled by default
-- **Data Isolation**: All data stays within your infrastructure
-- **Access Control**: Configure Grafana authentication as needed
-- **Audit Trail**: Complete logging of all tool usage and decisions
-
-## 📚 Resources
-
-- [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md) - Complete reference
-- [OpenTelemetry Documentation](https://opentelemetry.io/docs/) - OTel specification
-- [Prometheus Documentation](https://prometheus.io/docs/) - Metrics and alerting
-- [Grafana Documentation](https://grafana.com/docs/) - Dashboards and visualization
-- [Loki Documentation](https://grafana.com/docs/loki/) - Log aggregation
-
-## 🤝 Contributing
-
-This observability stack implements the patterns and recommendations from the official Claude Code documentation. To contribute:
-
-1. Follow the metric naming conventions in the documentation
-2. Update dashboards to reflect new data sources and metrics
-3. Test configurations before submitting changes
-4. Ensure all sensitive information is excluded from commits
-5. Update documentation for any new features or configuration changes
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- Built following the [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md)
-- Uses OpenTelemetry standards for metrics and events
-- Implements industry best practices for observability stack architecture 
+- Original stack by [Cole Murray](https://github.com/ColeMurray/claude-code-otel)
+- Built on OpenTelemetry, Prometheus, Loki, and Grafana
