@@ -391,7 +391,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "quantile_over_time(0.5,  jaybot_ollama_probe_ms[1h])",
+          "expr": "quantile_over_time(0.5,  jaybot_ollama_probe_ms[$__interval])",
           "legendFormat": "p50"
         },
         {
@@ -400,7 +400,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "quantile_over_time(0.9,  jaybot_ollama_probe_ms[1h])",
+          "expr": "quantile_over_time(0.9,  jaybot_ollama_probe_ms[$__interval])",
           "legendFormat": "p90"
         },
         {
@@ -409,7 +409,7 @@
             "uid": "prometheus"
           },
           "refId": "C",
-          "expr": "quantile_over_time(0.99, jaybot_ollama_probe_ms[1h])",
+          "expr": "quantile_over_time(0.99, jaybot_ollama_probe_ms[$__interval])",
           "legendFormat": "p99"
         }
       ]
@@ -459,7 +459,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "quantile_over_time(0.5,  jaybot_export_rtt_ms[1h])",
+          "expr": "quantile_over_time(0.5,  jaybot_export_rtt_ms[$__interval])",
           "legendFormat": "p50"
         },
         {
@@ -468,7 +468,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "quantile_over_time(0.9,  jaybot_export_rtt_ms[1h])",
+          "expr": "quantile_over_time(0.9,  jaybot_export_rtt_ms[$__interval])",
           "legendFormat": "p90"
         },
         {
@@ -477,7 +477,7 @@
             "uid": "prometheus"
           },
           "refId": "C",
-          "expr": "quantile_over_time(0.99, jaybot_export_rtt_ms[1h])",
+          "expr": "quantile_over_time(0.99, jaybot_export_rtt_ms[$__interval])",
           "legendFormat": "p99"
         }
       ]
