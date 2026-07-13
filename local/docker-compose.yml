@@ -64,4 +64,4 @@ services:
     restart: unless-stopped
     depends_on: [prometheus, loki]
     networks:
-      - otel-network 
+      - otel-network
