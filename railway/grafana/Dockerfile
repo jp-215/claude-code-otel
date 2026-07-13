@@ -20,10 +20,10 @@ ENV GF_FEATURE_TOGGLES_ENABLE=logsSampleInExplore
 # made the app unreachable and crash-looped the healthcheck.
 ENV GF_SERVER_HTTP_PORT=3000
 
-# Provisioning: datasources (uid-pinned), dashboard provider, and dashboard JSON.
+# Provisioning: datasources (uid-pinned), dashboard provider, and all dashboards.
 COPY provisioning/datasources/datasources.yml /etc/grafana/provisioning/datasources/datasources.yml
 COPY provisioning/dashboards/dashboards.yml   /etc/grafana/provisioning/dashboards/dashboards.yml
-COPY dashboards/claude-code-dashboard.json    /var/lib/grafana/dashboards/claude-code-dashboard.json
+COPY dashboards/                              /var/lib/grafana/dashboards/
 
 EXPOSE 3000
 
